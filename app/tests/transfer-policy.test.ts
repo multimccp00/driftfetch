@@ -154,6 +154,8 @@ it("gives Instagram a gentle default and treats it as a protected source", () =>
   expect(limits).toEqual({ maxSimultaneous: 1, requestDelaySec: 10 });
   expect(isProtectedSource("instagram.com")).toBe(true);
   expect(isProtectedSource("cdninstagram.com.evil.test")).toBe(false);
+  expect(isProtectedSource("www.facebook.com")).toBe(true);
+  expect(isProtectedSource("fbcdn.net")).toBe(false);
   expect(isProtectedSource("youtube.com")).toBe(false);
 });
 it("holds a protected source for at least the cooldown after a rate limit", () => {

@@ -25,10 +25,12 @@ const defaultSourceLimits: Record<
   "reddit.com": { maxSimultaneous: 1, requestDelaySec: 6 },
   // Instagram can lock a signed-in account that looks automated: one at a time, spaced out.
   "instagram.com": { maxSimultaneous: 1, requestDelaySec: 10 },
+  // Facebook throttles and checkpoints automated accounts the same way: same pace as Instagram.
+  "facebook.com": { maxSimultaneous: 1, requestDelaySec: 10 },
 };
 
 /** Sites where an account can be locked for hammering. A rate limit stops work there for a long cooldown. */
-const protectedSources = ["instagram.com"];
+const protectedSources = ["instagram.com", "facebook.com"];
 /** Shortest wait between requests on a protected source, whatever a site rule says. */
 const protectedMinDelaySec = 6;
 /** Shortest pause after a rate limit on a protected source, longer than any ordinary retry. */
@@ -51,7 +53,7 @@ export function isRateLimited(raw: string): boolean {
  * what makes a session look hijacked, so it is treated like a rate limit.
  */
 export function isAccountWarning(raw: string): boolean {
-  return /redirect to (?:login|challenge|home) page/i.test(raw);
+  return /redirect to (?:login|challenge|home) page|checkpoint/i.test(raw);
 }
 /** gallery-dl's warning that the signed-in account cannot see the profile. */
 export function isPrivateProfile(raw: string): boolean {
