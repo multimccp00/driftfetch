@@ -314,6 +314,19 @@ export class Sessions {
       },
     };
   }
+  /** The built-in browser's cookie store, when that is the saved sign-in for this link. */
+  browserSessionFor(url: string, usePrivate = false) {
+    const domain = domainOf(url);
+    const info = this.store
+      .sessions()
+      .find(
+        (s) =>
+          s.kind === "browser" &&
+          !!s.private === usePrivate &&
+          (domain === s.domain || domain.endsWith("." + s.domain)),
+      );
+    return info ? this.browser(usePrivate) : undefined;
+  }
   async cleanOrphans() {
     await fs.mkdir(this.temp, { recursive: true });
     for (const file of await fs.readdir(this.temp))

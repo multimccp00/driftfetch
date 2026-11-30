@@ -192,7 +192,8 @@ const snapshot = (): Snapshot => ({
   sessions: store!.sessions(),
   engine: engine!.info,
   chromeProfiles,
-  instagramUsage: queue!.instagramUsage(),
+  instagramUsage: queue!.protectedUsage("instagram"),
+  facebookUsage: queue!.protectedUsage("facebook"),
   extensions: extensions?.list() || [],
 });
 // A minimized or tray-hidden window can still report focus, so it must also be on screen.

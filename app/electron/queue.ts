@@ -11,6 +11,7 @@ import {
   metadataJob,
   type Running,
 } from "./engine";
+import { isFacebookGroupMedia, readFacebookGroupMedia } from "./facebook-group";
 import { Sessions } from "./sessions";
 import { failureCode } from "../shared/diagnostics";
 import { hideSecretOptions, type Extensions } from "./extensions";
@@ -151,8 +152,8 @@ export class Queue {
       }
       // A profile run sends thousands of requests, so the limit also stops a run
       // that is already going; it resumes from its cursors once the day turns.
-      const limit = this.settings.instagramDailyRequests;
       for (const job of this.jobs) {
+        const limit = this.dailyLimit(job);
         const token = this.running.get(job.id);
         if (
           !limit ||
@@ -235,21 +236,30 @@ export class Queue {
   private cooldowns = new Map<string, number>();
   /** Called once when a protected source pauses itself, so the app can tell the user. */
   onHold?: (source: string, minutes: number) => void;
+  /** Each protected site has its own daily limit. */
+  private dailyLimit(job: Job) {
+    return /(^|\.)facebook\.com$/i.test(job.source || domainOf(job.originalUrl))
+      ? this.settings.facebookDailyRequests
+      : this.settings.instagramDailyRequests;
+  }
   /** Today's request count for the sign-in this job uses, kept per day. */
   private usageKey(job: Job) {
-    return `instagram:${job.usePrivateAccount ? "private" : "usual"}:${new Date().toLocaleDateString("sv")}`;
+    const site = this.siteOf(job.source || domainOf(job.originalUrl)).split(".")[0];
+    return `${site}:${job.usePrivateAccount ? "private" : "usual"}:${new Date().toLocaleDateString("sv")}`;
   }
-  /** Today's Instagram requests per sign-in, including runs still going. */
-  instagramUsage() {
+  /** Today's requests to one protected site (instagram, facebook) per sign-in, including runs still going. */
+  protectedUsage(site: "instagram" | "facebook") {
     const day = new Date().toLocaleDateString("sv");
     const used = {
-      usual: this.store.usage(`instagram:usual:${day}`),
-      private: this.store.usage(`instagram:private:${day}`),
+      usual: this.store.usage(`${site}:usual:${day}`),
+      private: this.store.usage(`${site}:private:${day}`),
     };
     for (const job of this.jobs)
       if (
         job.status === "downloading" &&
-        isProtectedSource(job.source || domainOf(job.originalUrl))
+        isProtectedSource(job.source || domainOf(job.originalUrl)) &&
+        this.siteOf(job.source || domainOf(job.originalUrl)).split(".")[0] ===
+          site
       )
         used[job.usePrivateAccount ? "private" : "usual"] +=
           this.engine.liveRequests(job);
@@ -257,7 +267,7 @@ export class Queue {
   }
   /** Instagram work waits once its sign-in has used today's requests. */
   private overLimit(job: Job) {
-    const limit = this.settings.instagramDailyRequests;
+    const limit = this.dailyLimit(job);
     const held =
       !!limit &&
       !job.overrideLimit &&
@@ -289,7 +299,7 @@ export class Queue {
     const until = this.cooldowns.get(this.accountOf(job));
     if (until && until > Date.now()) return until;
     // Link checks are allowed past the limit: they tell the app which sign-in the link needs.
-    const limit = this.settings.instagramDailyRequests;
+    const limit = this.dailyLimit(job);
     if (
       job.status === "queued" &&
       limit &&
@@ -844,6 +854,27 @@ export class Queue {
           failureStage: undefined,
           retryAt: undefined,
         });
+        return;
+      }
+      // Neither engine reads a group's media tab; a hidden window with the saved sign-in lists it.
+      if (isFacebookGroupMedia(url)) {
+        const accounts = this.sessions.browserSessionFor(
+          url,
+          job.usePrivateAccount,
+        );
+        if (!accounts)
+          throw new Error(
+            "Facebook group media needs the built-in browser sign-in. Log in to facebook.com in Settings → Sites & sign-ins, then retry.",
+          );
+        clearTimeout(deadline);
+        deadline = setTimeout(expire, 10 * 60_000);
+        const listed = await readFacebookGroupMedia(
+          url,
+          accounts,
+          controller.signal,
+        );
+        if (token.stop) return;
+        this.acceptCollection(job, listed);
         return;
       }
       let gallery: Partial<Job> | undefined;

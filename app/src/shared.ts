@@ -194,6 +194,7 @@ export interface Settings {
   instagramStories: boolean;
   /** Most Instagram requests a day for each sign-in; 0 is no limit. */
   instagramDailyRequests: number;
+  facebookDailyRequests: number;
   /** Check for and install verified yt-dlp and gallery-dl updates when the app starts. */
   autoUpdateEngines: boolean;
   /** Download and check a newer DriftFetch installer when the app starts (installed copies only). */
@@ -267,6 +268,7 @@ export interface Snapshot {
   chromeProfiles: string[];
   /** Instagram requests sent today, by sign-in. */
   instagramUsage: { usual: number; private: number };
+  facebookUsage: { usual: number; private: number };
 }
 export type Action =
   | "start"

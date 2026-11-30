@@ -31,6 +31,7 @@ export const defaultSettings = (downloads: string): Settings => ({
   launchAtLogin: false,
   instagramStories: false,
   instagramDailyRequests: 800,
+  facebookDailyRequests: 800,
   autoUpdateEngines: true,
   autoUpdateApp: true,
   theme: "dark",
@@ -258,6 +259,12 @@ export function validateSettings(
     s.instagramDailyRequests > 100_000
   )
     throw new Error("Choose a daily Instagram request limit, or No limit.");
+  if (
+    !Number.isInteger(s.facebookDailyRequests) ||
+    s.facebookDailyRequests < 0 ||
+    s.facebookDailyRequests > 100_000
+  )
+    throw new Error("Choose a daily Facebook request limit, or No limit.");
   if (
     !Number.isInteger(s.fragmentConcurrency) ||
     s.fragmentConcurrency < 1 ||

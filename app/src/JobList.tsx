@@ -175,7 +175,11 @@ export function JobList({
   }, [derived.byId]);
 
   const run = (ids: string[], action: Action) => {
-    void act(ids, action);
+    // The app takes at most 500 items per action, so a long list goes in batches.
+    void (async () => {
+      for (let i = 0; i < ids.length; i += 500)
+        await act(ids.slice(i, i + 500), action);
+    })();
     setSelected([]);
   };
   // Rows are memoised, so they get one stable object that always calls the latest handlers.
@@ -355,6 +359,20 @@ export function JobList({
           </>
         ) : (
           <>
+            {filter === "failed" && !!visible.length && (
+              <button
+                className="btn sm"
+                onClick={() =>
+                  run(
+                    visible.map((j) => j.id),
+                    "start",
+                  )
+                }
+              >
+                <RefreshCw size={14} />
+                <span className="btn-label">Retry all</span>
+              </button>
+            )}
             <button
               className="btn sm"
               disabled={!jobs.some((j) => clearable.includes(j.status))}

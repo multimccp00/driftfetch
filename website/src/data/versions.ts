@@ -4,6 +4,21 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.20",
+    notes: [
+      "Pause all, Start all and the bulk buttons now work on lists longer than 500 items instead of failing with \"Invalid queue action\".",
+      "The Failed tab has a Retry all button.",
+    ],
+  },
+  {
+    version: "0.10.19",
+    notes: [
+      "Facebook group media tabs (photos and videos shared in a group) can now be added. DriftFetch lists them with your built-in browser sign-in and queues each photo and video.",
+      "Facebook is now a protected source, like Instagram: one download at a time, spaced out, and paused for an hour if Facebook pushes back.",
+      "Instagram and Facebook each have their own daily request limit and usage meters in Settings.",
+    ],
+  },
+  {
     version: "0.10.18",
     notes: [
       "A profile no longer uses up the daily request limit re-reading posts you already have when one file keeps failing. Only that file's page is read again, and only once.",

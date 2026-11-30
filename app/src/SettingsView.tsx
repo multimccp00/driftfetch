@@ -1304,6 +1304,66 @@ export function SettingsView({
       ),
     },
     {
+      id: "facebook-daily-limit",
+      section: "advanced",
+      group: "App",
+      label: "Daily Facebook request limit",
+      desc: "Most requests to Facebook a day for each sign-in. Past it, Facebook downloads wait until the next day. Lower is safer for your accounts.",
+      words: "facebook limit requests daily budget account",
+      control: seg(
+        "Daily Facebook request limit",
+        String(s.facebookDailyRequests),
+        [
+          ...[300, 500, 800, 1000].map((n): [string, string] => [
+            String(n),
+            String(n),
+          ]),
+          ["0", "No limit"],
+          ...(![0, 300, 500, 800, 1000].includes(s.facebookDailyRequests)
+            ? ([
+                [
+                  String(s.facebookDailyRequests),
+                  String(s.facebookDailyRequests),
+                ],
+              ] as [string, string][])
+            : []),
+        ],
+        (v) => void update({ facebookDailyRequests: Number(v) }),
+      ),
+      below: (
+        <div className="usage">
+          {(
+            [
+              ["Usual sign-in", state.facebookUsage.usual],
+              ["Private-profiles sign-in", state.facebookUsage.private],
+            ] as const
+          ).map(([name, used]) => (
+            <div key={name}>
+              <div className="usage-head">
+                <span>{name}</span>
+                <span className="num">
+                  {used}
+                  {s.facebookDailyRequests
+                    ? ` / ${s.facebookDailyRequests}`
+                    : " today"}
+                </span>
+              </div>
+              {s.facebookDailyRequests > 0 && (
+                <div className="meter">
+                  <i
+                    className={used >= s.facebookDailyRequests ? "wait" : ""}
+                    style={{
+                      width: `${Math.min(100, (used / s.facebookDailyRequests) * 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
       id: "login",
       section: "advanced",
       group: "App",
