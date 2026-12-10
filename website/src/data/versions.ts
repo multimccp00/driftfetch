@@ -4,6 +4,13 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.22",
+    notes: [
+      "A YouTube channel link now lists everything on the channel, Shorts included, in one list.",
+      "YouTube channels and playlists are no longer cut off at 100 videos.",
+    ],
+  },
+  {
     version: "0.10.21",
     notes: [
       "YouTube channel and playlist links no longer time out. DriftFetch lists the videos in a few seconds and lets you choose which to save.",

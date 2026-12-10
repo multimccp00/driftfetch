@@ -154,22 +154,40 @@ describe("quality selection with missing dimensions", () => {
     expect(args).not.toContain("--flat-playlist");
     expect(args).toContain("--dump-single-json");
   });
-  it("only lists YouTube channels and playlists, reading a channel home as its videos", () => {
+  it("only lists YouTube channels and playlists, reading a channel home as all its tabs", () => {
     const home = probeArgs(
       [],
       "https://www.youtube.com/@name/featured?cbrd=1&ucbcb=1",
     );
     expect(home).toContain("--flat-playlist");
-    expect(home.at(-1)).toBe("https://www.youtube.com/@name/videos");
-    expect(probeArgs([], "https://youtube.com/channel/UC1").at(-1)).toBe(
-      "https://youtube.com/channel/UC1/videos",
-    );
+    expect(home).not.toContain("--playlist-end");
+    expect(home.at(-1)).toBe("https://www.youtube.com/@name");
     expect(
       probeArgs([], "https://www.youtube.com/playlist?list=PL1"),
     ).toContain("--flat-playlist");
     expect(probeArgs([], "https://www.youtube.com/watch?v=a")).not.toContain(
       "--flat-playlist",
     );
+  });
+  it("lists every video from all of a YouTube channel's tabs", () => {
+    const tab = (name: string, count: number) => ({
+      _type: "playlist",
+      entries: Array.from({ length: count }, (_, i) => ({
+        ie_key: "Youtube",
+        url: `https://www.youtube.com/watch?v=${name}${i}`,
+      })),
+    });
+    const metadata = metadataJob(
+      {
+        _type: "playlist",
+        webpage_url: "https://www.youtube.com/@name",
+        entries: [tab("v", 80), tab("s", 300)],
+      },
+      "https://www.youtube.com/@name",
+    );
+    expect(metadata.entries).toHaveLength(380);
+    expect(new Set(metadata.entries?.map((e) => e.id)).size).toBe(380);
+    expect(metadata.collectionLimited).toBe(false);
   });
   it("asks for one item when an Instagram story link names it, not the whole reel", () => {
     const story = "https://www.instagram.com/stories/syrn/4000782211233694928";
