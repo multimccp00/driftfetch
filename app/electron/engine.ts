@@ -438,8 +438,21 @@ export function probeArgs(
   url: string,
   auth: string[] = [],
 ): string[] {
+  // Reading every video of a YouTube channel or playlist takes longer than the
+  // lookup allows, so list them only. A channel's home page lists shelves, not videos.
+  const channel =
+    /^(https?:\/\/(?:www\.|m\.)?youtube\.com\/(?:@[^/?#]+|(?:channel|c|user)\/[^/?#]+))(?:\/featured)?\/?(?:[?#]|$)/i.exec(
+      url,
+    );
+  if (channel) url = `${channel[1]}/videos`;
+  const listOnly =
+    !!channel ||
+    /^https?:\/\/(?:www\.|m\.)?youtube\.com\/(?:playlist\?|(?:@[^/?#]+|(?:channel|c|user)\/[^/?#]+)\/(?:videos|shorts|streams|playlists)\b)/i.test(
+      url,
+    );
   return [
     ...common,
+    ...(listOnly ? ["--flat-playlist"] : []),
     "--dump-single-json",
     "--playlist-end",
     "101",

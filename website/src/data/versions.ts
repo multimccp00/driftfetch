@@ -4,6 +4,13 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.21",
+    notes: [
+      "YouTube channel and playlist links no longer time out. DriftFetch lists the videos in a few seconds and lets you choose which to save.",
+      "A channel's home page link now lists the channel's videos.",
+    ],
+  },
+  {
     version: "0.10.20",
     notes: [
       "Pause all, Start all and the bulk buttons now work on lists longer than 500 items instead of failing with \"Invalid queue action\".",
