@@ -195,9 +195,17 @@ export function metadataJob(info: any, originalUrl: string): Partial<Job> {
     info._type === "multi_video" ||
     Array.isArray(info.entries)
   ) {
-    const entries: Entry[] = (info.entries || [])
+    // A YouTube channel lists its tabs (Videos, Shorts, Live), each with its own
+    // entries. It is only listed, not read, so it is not cut at 100.
+    const listed: any[] = (info.entries || [])
       .filter(Boolean)
-      .slice(0, 100)
+      .flatMap((e: any) => (Array.isArray(e.entries) ? e.entries : [e]))
+      .filter(Boolean);
+    const limit = /(^|\.)youtube\.com$/i.test(domainOf(sourceUrl))
+      ? maxCollectionEntries
+      : 100;
+    const entries: Entry[] = listed
+      .slice(0, limit)
       .flatMap((e: any, index: number) => {
         let url = normalizeUrl(e.webpage_url || e.url || "");
         // HTML5 <video> entries all report the page itself; re-adding it
@@ -229,7 +237,7 @@ export function metadataJob(info: any, originalUrl: string): Partial<Job> {
       linkType: "collection",
       entries,
       collectionLimited:
-        (info.entries?.length || 0) > 100 || (info.playlist_count || 0) > 100,
+        listed.length > limit || (info.playlist_count || 0) > limit,
     };
   }
   if (
@@ -439,12 +447,13 @@ export function probeArgs(
   auth: string[] = [],
 ): string[] {
   // Reading every video of a YouTube channel or playlist takes longer than the
-  // lookup allows, so list them only. A channel's home page lists shelves, not videos.
+  // lookup allows, so list them only. A channel's home page lists shelves, not
+  // videos; its bare address lists every tab.
   const channel =
     /^(https?:\/\/(?:www\.|m\.)?youtube\.com\/(?:@[^/?#]+|(?:channel|c|user)\/[^/?#]+))(?:\/featured)?\/?(?:[?#]|$)/i.exec(
       url,
     );
-  if (channel) url = `${channel[1]}/videos`;
+  if (channel) url = channel[1];
   const listOnly =
     !!channel ||
     /^https?:\/\/(?:www\.|m\.)?youtube\.com\/(?:playlist\?|(?:@[^/?#]+|(?:channel|c|user)\/[^/?#]+)\/(?:videos|shorts|streams|playlists)\b)/i.test(
@@ -454,8 +463,7 @@ export function probeArgs(
     ...common,
     ...(listOnly ? ["--flat-playlist"] : []),
     "--dump-single-json",
-    "--playlist-end",
-    "101",
+    ...(listOnly ? [] : ["--playlist-end", "101"]),
     "--skip-download",
     // A shared story link names one item; yt-dlp returns just that one with --no-playlist.
     ...(/instagram\.com\/stories\/[^/?#]+\/\d+/i.test(url)
