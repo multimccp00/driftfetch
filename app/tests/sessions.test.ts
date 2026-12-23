@@ -85,4 +85,15 @@ it("counts a profile run's site requests from gallery-dl's debug log", () => {
       ].join("\n"),
     ),
   ).toBe(3);
+  // The module's own lines count requests that needed no wait.
+  expect(
+    loggedRequests(
+      [
+        "posts\tDriftFetch: request",
+        "posts\tDriftFetch: request",
+        "posts\tSleeping 11.20 seconds (request)",
+        "posts\tDriftFetch: request",
+      ].join("\n"),
+    ),
+  ).toBe(3);
 });

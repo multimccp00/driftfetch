@@ -1,4 +1,5 @@
 import {
+  isAccountLocked,
   isAccountWarning,
   isPrivateProfile,
   isProtectedSource,
@@ -183,6 +184,10 @@ it("recognises Instagram's account warnings and private profiles", () => {
     isAccountWarning("AbortExtraction: HTTP redirect to login page (x)"),
   ).toBe(true);
   expect(isAccountWarning("HTTP Error 404")).toBe(false);
+  const suspended = "HTTP redirect to suspended page (x)";
+  expect(isAccountWarning(suspended)).toBe(true);
+  expect(isAccountLocked(suspended)).toBe(true);
+  expect(isAccountLocked("HTTP redirect to home page (x)")).toBe(false);
   expect(
     isPrivateProfile("[instagram][warning] nasa's posts are private"),
   ).toBe(true);

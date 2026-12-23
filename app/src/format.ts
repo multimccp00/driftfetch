@@ -95,6 +95,7 @@ export const when = (at?: number) => {
 /** The short reason shown on a failed row; the details panel has the rest. */
 export const failureSummary = (job: Job) => {
   const raw = `${job.error ?? ""} ${job.failureCode ?? ""}`;
+  if (/account is suspended/i.test(raw)) return "Account suspended";
   if (/nothing could be read|NOTHING_READ/i.test(raw)) return "Nothing found";
   // The refused-access message only advises signing in ("If sign-in is required..."), so it must win over the sign-in test below.
   if (/refused access to this request/i.test(job.error ?? ""))
@@ -134,6 +135,10 @@ export const missingParts = (job: Job) => {
       : parts[0];
   return list[0].toUpperCase() + list.slice(1);
 };
+
+/** The site suspended the account; only its owner can fix that, on the site. */
+export const isSuspended = (job: Job) =>
+  failureSummary(job) === "Account suspended";
 
 /** A sign-in problem; the details panel then offers the fix. */
 export const needsSignIn = (job: Job) =>

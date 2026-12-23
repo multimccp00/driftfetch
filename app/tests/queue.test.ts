@@ -1333,6 +1333,53 @@ describe("persistent scheduler", () => {
     expect(job().error).toContain("security-check page");
     expect(job().error).toContain("paused for about 60 minutes");
   });
+  it("stops every Instagram download on a suspended account until Retry", async () => {
+    const r = create(false);
+    r.queue.settings.automaticRetries = true;
+    const targetDir = fs.mkdtempSync(path.join(r.dir, "suspended-"));
+    r.queue.jobs.push(
+      instagramProfileJob("abababab-6", targetDir),
+      instagramProfileJob("abababab-7", targetDir),
+    );
+    let suspended = true;
+    const download = vi
+      .spyOn(r.engine, "download")
+      .mockImplementation((_job, _auth, line) => {
+        // Even a run that saved something first must stop the rest.
+        const image = path.join(targetDir, "post.jpg");
+        fs.writeFileSync(image, "fixture");
+        line("DRIFTFETCH_FILE:" + JSON.stringify(image));
+        const error =
+          "HTTP redirect to suspended page (https://www.instagram.com/accounts/suspended/)";
+        return {
+          done: Promise.resolve(
+            suspended
+              ? {
+                  code: 1,
+                  stdout: "",
+                  stderr: `[instagram][error] ${error}`,
+                  partErrors: { reels: error },
+                }
+              : { code: 0, stdout: "", stderr: "" },
+          ),
+          stop: async () => {},
+        } as Running;
+      });
+    const [first, second] = r.queue.jobs;
+    await r.queue.action([first.id, second.id], "start");
+    await waitUntil(
+      () => first.status === "failed" && second.status === "failed",
+    );
+    expect(download).toHaveBeenCalledTimes(1);
+    for (const job of [first, second]) {
+      expect(job.error).toContain("account is suspended");
+      expect(job.retryAt).toBeUndefined();
+    }
+    // Retry lifts the pause at once.
+    suspended = false;
+    await r.queue.action([second.id], "retry");
+    await waitUntil(() => second.status === "completed");
+  });
   it("reuses a link check until its download finishes instead of asking again", async () => {
     const r = create(false);
     r.queue.addLinks("http://127.0.0.1:1/check-once");

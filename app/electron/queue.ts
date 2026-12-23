@@ -20,6 +20,8 @@ import { incompleteCollection } from "../shared/collection-discovery";
 import { reportedDownloadFile } from "./download-files";
 import { savedFileQuality } from "../shared/quality";
 import {
+  isAccountLocked,
+  isAccountSuspended,
   isAccountWarning,
   isPrivateProfile,
   isProtectedSource,
@@ -235,7 +237,7 @@ export class Queue {
   /** Protected sources (Instagram) that are cooling down after a rate limit, by site, until this time. */
   private cooldowns = new Map<string, number>();
   /** Called once when a protected source pauses itself, so the app can tell the user. */
-  onHold?: (source: string, minutes: number) => void;
+  onHold?: (source: string, minutes: number, suspended: boolean) => void;
   /** Each protected site has its own daily limit. */
   private dailyLimit(job: Job) {
     return /(^|\.)facebook\.com$/i.test(job.source || domainOf(job.originalUrl))
@@ -244,7 +246,9 @@ export class Queue {
   }
   /** Today's request count for the sign-in this job uses, kept per day. */
   private usageKey(job: Job) {
-    const site = this.siteOf(job.source || domainOf(job.originalUrl)).split(".")[0];
+    const site = this.siteOf(job.source || domainOf(job.originalUrl)).split(
+      ".",
+    )[0];
     return `${site}:${job.usePrivateAccount ? "private" : "usual"}:${new Date().toLocaleDateString("sv")}`;
   }
   /** Today's requests to one protected site (instagram, facebook) per sign-in, including runs still going. */
@@ -347,20 +351,24 @@ export class Queue {
     const minutes = Math.round((until - Date.now()) / 60_000);
     const first = !this.cooling({ ...job, source });
     this.cooldowns.set(this.accountOf({ ...job, source }), until);
-    const resumes = this.settings.automaticRetries;
-    const error = `${
-      isAccountWarning(raw)
-        ? `${source} sent DriftFetch to its sign-in or security-check page`
-        : `${source} asked DriftFetch to slow down`
-    }, so downloads from it are paused for about ${minutes} minutes to protect your account. ${
-      isAccountWarning(raw)
-        ? `Open ${source} in your browser and clear any security prompt first; if you were signed out, sign in again there or in Settings → Sites & sign-ins. `
-        : ""
-    }${
-      resumes
-        ? "They resume by themselves. Press Retry to continue now, or Cancel to stop."
-        : "Press Retry to continue, or Cancel to stop."
-    }`;
+    const suspended = isAccountSuspended(raw);
+    // Trying a suspended account again every hour could only make it worse.
+    const resumes = this.settings.automaticRetries && !suspended;
+    const error = suspended
+      ? `${source} says this account is suspended, so downloads from it have stopped. Open ${source} in your browser and follow what it asks. Press Retry once the account works again, or Cancel to stop.`
+      : `${
+          isAccountWarning(raw)
+            ? `${source} sent DriftFetch to its sign-in or security-check page`
+            : `${source} asked DriftFetch to slow down`
+        }, so downloads from it are paused for about ${minutes} minutes to protect your account. ${
+          isAccountWarning(raw)
+            ? `Open ${source} in your browser and clear any security prompt first; if you were signed out, sign in again there or in Settings → Sites & sign-ins. `
+            : ""
+        }${
+          resumes
+            ? "They resume by themselves. Press Retry to continue now, or Cancel to stop."
+            : "Press Retry to continue, or Cancel to stop."
+        }`;
     const patch: Partial<Job> = {
       status: "failed",
       retryAt: resumes ? until : undefined,
@@ -387,7 +395,7 @@ export class Queue {
           failureStage:
             other.status === "resolving" ? "extraction" : "download",
         });
-    if (first) this.onHold?.(source, minutes);
+    if (first) this.onHold?.(source, minutes, suspended);
   }
   private fail(job: Job, err: unknown, stage: "extraction" | "download") {
     const raw = String(err),
@@ -1279,15 +1287,18 @@ export class Queue {
       // gallery-dl moves on when one part of a profile (say, reels) cannot be
       // read; what the other parts saved still counts, and Retry asks again
       // for only the failed parts. A rate limit still fails, so it waits and
-      // retries on its own.
+      // retries on its own, and so does an account warning.
+      const runErrors = [
+        result.stderr,
+        ...Object.values(result.partErrors ?? {}),
+      ].join("\n");
       const partialFailure =
         result.code !== 0 &&
         profile &&
         // A retry of only the failed parts keeps what the earlier run saved.
         (savedPaths.size || job.partialFailure) &&
-        !rateLimited(
-          [result.stderr, ...Object.values(result.partErrors ?? {})].join("\n"),
-        )
+        !rateLimited(runErrors) &&
+        !isAccountLocked(runErrors)
           ? partialProfileFailure(result)
           : // Other sites report no parts: a run where only single files failed
             // still read the whole profile, so it ends here instead of re-walking
@@ -1486,9 +1497,7 @@ export class Queue {
           (job.status === "completed" && job.partialFailure))
       ) {
         // Retry is the user's "keep going": lift the pause for this source.
-        this.cooldowns.delete(
-          this.siteOf(job.source || domainOf(job.originalUrl)),
-        );
+        this.cooldowns.delete(this.accountOf(job));
         this.save(job, {
           status: job.mediaKey ? "queued" : "resolving",
           startRequested: !job.mediaKey,

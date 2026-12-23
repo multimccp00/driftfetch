@@ -6,6 +6,7 @@ wheel: pip download gallery-dl==<version> --no-deps) and requests:
     python scripts/check-instagram-reels.py <gallery-dl source> resources/gallery-dl-modules
 """
 
+import inspect
 import json
 import os
 import sqlite3
@@ -15,6 +16,7 @@ import tempfile
 sys.path[:0] = [sys.argv[1], sys.argv[2]]  # gallery-dl source, module folder
 
 from gallery_dl import config, extractor  # noqa: E402
+from gallery_dl.extractor import instagram  # noqa: E402
 import driftfetch_instagram_reels as mod  # noqa: E402
 
 
@@ -53,6 +55,9 @@ db.commit()
 db.close()
 config.set(("extractor",), "archive", archive)
 
+# Reels go by their code; the details request turns it back into the id.
+instagram.id_from_shortcode = lambda code: code[1:]
+
 LIST = [reel("100"), reel("101"), reel("102"), reel("103"),
         reel("104", **video("104")), reel("105"), reel("106"), reel("107"),
         reel("108"), reel("109")]
@@ -64,20 +69,35 @@ class Response:
         self.text = text
 
 
-class API:
+class API(instagram.InstagramAPI):
+    """gallery-dl's own API, so a renamed or changed method fails here."""
+
+    def __init__(self, extr):
+        self.extractor = extr
+
     def user_reels(self, handle):
         return [{"media": dict(m)} for m in LIST]
 
-    def _prepare_graphql(self, opname):
+    def _prepare_graphql(self, *args, **kwargs):
+        real = getattr(instagram.InstagramAPI, "_prepare_graphql", None)
+        if real:
+            inspect.signature(real).bind(self, *args, **kwargs)
+        opname = args[0]
         assert opname == mod.REELS_QUERY
         return ({"X-FB-Friendly-Name": opname, "X-Root-Field-Name": "x"},
                 {"fb_api_req_friendly_name": opname, "doc_id": "0"})
 
-    def media(self, code):
-        calls.append(("details", code))
-        if code == "C103":
-            return iter([video("103")])
+    def _call(self, endpoint, **kwargs):
+        assert endpoint.startswith("/v1/media/"), endpoint
+        assert endpoint.endswith("/info/"), endpoint
+        pk = endpoint.split("/")[3]
+        calls.append(("details", pk))
+        if pk == "103":
+            return {"items": [video("103")]}
         raise RuntimeError("HTTP redirect to home page")
+
+    def _call_graphql(self, opname, variables, **kwargs):
+        raise AssertionError(f"{opname} asked instead of the details request")
 
 
 def request(url, method="GET", headers=None, data=None, **kw):
@@ -105,7 +125,7 @@ def request(url, method="GET", headers=None, data=None, **kw):
 extr = extractor.find("https://www.instagram.com/someone/reels/")
 assert extr.posts.__func__ is mod.posts, "reels extractor not patched"
 extr.initialize()
-extr.api = API()
+extr.api = API(extr)
 extr.request = request
 extr.item = "someone"
 out = list(extr.posts())
@@ -134,8 +154,41 @@ LIST[:] = [reel("199", **video("199")), reel("200"), reel("201"),
 config.set(("extractor",), "skip", "abort:2")
 extr = extractor.find("https://www.instagram.com/someone/reels/")
 extr.initialize()
-extr.api = API()
+extr.api = API(extr)
 extr.request = request
 extr.item = "someone"
 assert [m["pk"] for m in extr.posts()] == ["199"]
+
+# Instagram's suspended page ends the run: one request plus its redirect are
+# counted, and nothing is sent after it.
+sent, lines = [], []
+
+
+class Suspended:
+    history = [None]
+    url = "https://www.instagram.com/accounts/suspended/"
+
+
+def base_request(self, url, **kwargs):
+    sent.append(url)
+    return Suspended()
+
+
+class Log:
+    def __getattr__(self, name):
+        return lambda msg, *args: lines.append(msg)
+
+
+mod._request = base_request
+extr = extractor.find("https://www.instagram.com/someone/reels/")
+extr.initialize()
+extr.log = Log()
+for _ in range(3):
+    try:
+        extr.request("https://www.instagram.com/someone/")
+        raise SystemExit("a suspended account must stop the run")
+    except extr.exc.AbortExtraction as exc:
+        assert "redirect to suspended page" in str(exc.message), exc.message
+assert len(sent) == 1, sent
+assert lines == ["DriftFetch: request"] * 2, lines
 print("reels module check passed")
