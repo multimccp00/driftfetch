@@ -48,6 +48,8 @@ try {
     const state = {
       appVersion: "fixture",
       appUpdate: { status: "idle" },
+      instagramUsage: { usual: 0, private: 0 },
+      facebookUsage: { usual: 0, private: 0 },
       jobs: [
         {
           id: "failure-fixture",
@@ -61,6 +63,20 @@ try {
           updatedAt: 1,
           error: "DriftFetch could not identify supported media on this page.",
           extensionChecks: [{ stage: "submitted", outcome: "disabled" }],
+        },
+        {
+          id: "suspended-fixture",
+          originalUrl: "https://www.instagram.com/landscapes/",
+          source: "instagram.com",
+          title: "Suspended profile",
+          status: "failed",
+          failureStage: "download",
+          linkType: "profile",
+          progress: 0,
+          createdAt: 1,
+          updatedAt: 1,
+          error:
+            "instagram.com says this account is suspended, so downloads from it have stopped. Open instagram.com in your browser and follow what it asks. Press Retry once the account works again, or Cancel to stop.",
         },
         {
           id: "collection-fixture",
@@ -363,6 +379,22 @@ try {
   await page.getByText("API returned an empty page", { exact: true }).waitFor();
   await page.screenshot({
     path: "test-results/accounts-ui/collection-discovery.png",
+    fullPage: true,
+  });
+  await page.keyboard.press("Escape");
+  // A suspended account is named as such, not as a failed download.
+  await page
+    .getByText("Check your account on instagram.com", { exact: true })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Suspended profile", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByText("Account suspended", { exact: true })
+    .waitFor();
+  await page.screenshot({
+    path: "test-results/accounts-ui/account-suspended.png",
     fullPage: true,
   });
   await page.keyboard.press("Escape");

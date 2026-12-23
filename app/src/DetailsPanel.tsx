@@ -27,6 +27,7 @@ import {
   collectionNoun,
   countdown,
   failureSummary,
+  isSuspended,
   missingParts,
   needsSignIn,
   time,
@@ -218,8 +219,12 @@ export function DetailsPanel({
         return {
           tone: "danger",
           icon: <CircleAlert size={16} strokeWidth={2} />,
-          label: "Couldn’t download",
-          sub: `${failureSummary(detail)} · ${detail.source}`,
+          label: isSuspended(detail)
+            ? "Account suspended"
+            : "Couldn’t download",
+          sub: isSuspended(detail)
+            ? detail.source
+            : `${failureSummary(detail)} · ${detail.source}`,
         };
       case "completed":
         return {

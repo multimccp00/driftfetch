@@ -4,6 +4,16 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.23",
+    notes: [
+      "Instagram reels download again with the newest gallery-dl. Profiles had started ending as saved with gaps because their reels could not be read.",
+      "Reading a new reel now takes one request instead of up to four.",
+      "When Instagram suspends an account, DriftFetch says so and stops its downloads until you press Retry. Before, it reported each profile as not found and kept asking.",
+      "The daily Instagram limit now counts every request. It used to miss many of them, so you may reach the limit sooner.",
+      "Retry now lifts a pause right away.",
+    ],
+  },
+  {
     version: "0.10.22",
     notes: [
       "A YouTube channel link now lists everything on the channel, Shorts included, in one list.",

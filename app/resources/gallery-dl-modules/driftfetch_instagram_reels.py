@@ -9,15 +9,19 @@ reels part. Here, for each listed reel:
    With gallery-dl's "abort:N" skip setting, N of them in a row end the
    list, as saved files do for other parts (gallery-dl never sees these).
 2. A complete list entry is used as it is (the list usually lacks videos).
-3. Otherwise the reel's media comes from the single-post GraphQL query the
-   Instagram website uses, then from the reel's own page, and only then from
-   gallery-dl's original details request.
+3. Otherwise the reel's media comes from the details request, then from the
+   single-post GraphQL query the Instagram website uses, and only then from
+   the reel's own page.
 4. A reel that still fails is logged and skipped, so the rest still download;
    one error at the end marks the reels part for a retry.
 
 Instagram also began rejecting two GraphQL queries (missing_required_variable_value)
 unless they carry one more variable each; gallery-dl adds them in newer builds, so
 they are only filled in where it has not (see RELAY_DEFAULTS).
+
+Every request to Instagram is also logged, so DriftFetch's daily limit counts
+them all, and once Instagram answers with its suspended, login or
+security-check page, the run sends nothing more.
 
 Loaded through gallery-dl's extractor.module-sources option. It defines no
 extractors of its own: a profile download builds its reels part from
@@ -26,6 +30,7 @@ InstagramReelsExtractor directly, so the class is patched in place.
 
 import copy
 import json
+import re
 import sqlite3
 
 from gallery_dl import text, util
@@ -124,13 +129,14 @@ def _archive_check(self):
 def _from_graphql(self, media):
     """The single-post query the website uses, sent with gallery-dl's session."""
     # Same tokens, headers and page as the reels list request that just worked.
-    headers, body = self.api._prepare_graphql(REELS_QUERY)
+    variables = {"media_id": str(media["pk"])}
+    headers, body = self.api._prepare_graphql(REELS_QUERY, dict(variables))
     headers["X-FB-Friendly-Name"] = body["fb_api_req_friendly_name"] = \
         POST_QUERY
     headers["Referer"] = f"{self.root}/reel/{media['code']}/"
     headers.pop("X-Root-Field-Name", None)
     body["doc_id"] = POST_DOC_ID
-    body["variables"] = util.json_dumps({"media_id": str(media["pk"])})
+    body["variables"] = util.json_dumps(variables)
     response = self.request(
         f"{self.root}/api/graphql", method="POST", headers=headers, data=body)
     return util.json_loads(response.text)["data"]["xig_polaris_media"][
@@ -148,14 +154,17 @@ def _from_page(self, media):
 
 
 def _from_details(self, media):
-    """gallery-dl's own per-reel details request."""
-    return next(iter(self.api.media(media["code"])))
+    """The per-reel details request (/api/v1/media/<id>/info/)."""
+    # From 1.32.23 on, gallery-dl's media() asks a GraphQL query instead, whose
+    # answer lacks what a reel needs; media_legacy() is the details request.
+    details = getattr(self.api, "media_legacy", None) or self.api.media
+    return next(iter(details(media["code"])))
 
 
 METHODS = (
+    ("details", _from_details),
     ("graphql", _from_graphql),
     ("page", _from_page),
-    ("details", _from_details),
 )
 
 
@@ -203,6 +212,8 @@ def posts(self):
             try:
                 full = _fill_users({**media, **(method(self, media) or {})})
             except Exception as exc:
+                if _locked:
+                    raise
                 full, ok = None, False
                 reason = f"{exc.__class__.__name__}: {exc}"
             else:
@@ -236,6 +247,39 @@ def posts(self):
 
 
 instagram.InstagramReelsExtractor.posts = posts
+
+
+# Why this run may send nothing more: the account needs its owner first.
+_locked = []
+_request = instagram.InstagramExtractor.request
+
+
+def request(self, url, **kwargs):
+    if _locked:
+        raise self.exc.AbortExtraction(_locked[0])
+    counted = url.startswith(self.root)
+    if counted:
+        # DriftFetch counts these lines (loggedRequests in electron/engine.ts).
+        self.log.debug("DriftFetch: request")
+    try:
+        response = _request(self, url, **kwargs)
+        for _ in response.history if counted else ():
+            self.log.debug("DriftFetch: request")
+        # gallery-dl knows the login and challenge pages but not this one, which
+        # it reads as a profile that does not exist.
+        if response.history and "/accounts/suspended/" in response.url:
+            raise self.exc.AbortExtraction(
+                "HTTP redirect to suspended page "
+                f"({response.url.partition('?')[0]})")
+    except self.exc.AbortExtraction as exc:
+        message = str(exc.message)
+        if re.search(r"redirect to (?:login|challenge|suspended) page", message):
+            _locked.append(message)
+        raise
+    return response
+
+
+instagram.InstagramExtractor.request = request
 
 
 def _with_relay_defaults(method):

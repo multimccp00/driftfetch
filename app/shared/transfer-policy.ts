@@ -53,7 +53,20 @@ export function isRateLimited(raw: string): boolean {
  * what makes a session look hijacked, so it is treated like a rate limit.
  */
 export function isAccountWarning(raw: string): boolean {
-  return /redirect to (?:login|challenge|home) page|checkpoint/i.test(raw);
+  return /redirect to (?:login|challenge|home|suspended) page|checkpoint/i.test(
+    raw,
+  );
+}
+/** Instagram's own page saying the account is suspended: only its owner can fix that. */
+export function isAccountSuspended(raw: string): boolean {
+  return /redirect to suspended page/i.test(raw);
+}
+/**
+ * Warnings about the whole account, so they stop everything even when part of a
+ * profile was saved. Its home page does not count: single reels redirect there too.
+ */
+export function isAccountLocked(raw: string): boolean {
+  return /redirect to (?:login|challenge|suspended) page/i.test(raw);
 }
 /** gallery-dl's warning that the signed-in account cannot see the profile. */
 export function isPrivateProfile(raw: string): boolean {

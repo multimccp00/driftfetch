@@ -95,6 +95,9 @@ export function explanation(job: Job): string {
     return `A temporary failure occurred. Automatic retry ${job.retryCount || 1} of 3 is scheduled. Partial files are kept. ${job.error || ""}`;
   if (job.status === "duplicate")
     return "This source video is already in Downloads or History. Use Download again for another copy.";
+  // Nothing was wrong with the link, so the stage would only mislead.
+  if (job.status === "failed" && /account is suspended/i.test(job.error || ""))
+    return job.error!;
   if (job.status === "failed")
     return `${job.failureStage === "download" ? "The transfer failed after the media was identified." : "The media could not be identified or prepared."} ${job.error || "Check the source and try again."}`;
   if (job.status === "review")

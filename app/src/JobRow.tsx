@@ -26,6 +26,7 @@ import {
   collectionNoun,
   countdown,
   failureSummary,
+  isSuspended,
   missingParts,
   time,
   when,
@@ -225,7 +226,9 @@ export function rowView(
         tone: "danger",
         icon: <CircleAlert size={13} strokeWidth={2} />,
         label: failureSummary(job),
-        sub: "See what happened",
+        sub: isSuspended(job)
+          ? `Check your account on ${job.source}`
+          : "See what happened",
         subLink: () => actions.details(job.id),
         ...none,
       };

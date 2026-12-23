@@ -10,6 +10,7 @@ import {
   time,
   when,
 } from "../src/format";
+import { explanation } from "../shared/diagnostics";
 import type { Job } from "../src/shared";
 
 const job = (patch: Partial<Job>) => ({ status: "failed", ...patch }) as Job;
@@ -64,6 +65,12 @@ it("turns a failure into a short reason", () => {
     "Connection problem",
   );
   expect(reason("something nobody planned for")).toBe("Needs attention");
+  const suspended =
+    "instagram.com says this account is suspended, so downloads from it have stopped.";
+  expect(reason(suspended)).toBe("Account suspended");
+  expect(explanation(job({ status: "failed", error: suspended }))).toBe(
+    suspended,
+  );
   expect(needsSignIn(job({ error: "login required" }))).toBe(true);
   expect(needsSignIn(job({ error: "disk is full" }))).toBe(false);
 });

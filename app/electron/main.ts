@@ -359,13 +359,18 @@ async function init() {
     changed,
     extensions,
   );
-  queue.onHold = (source, minutes) =>
+  queue.onHold = (source, minutes, suspended) =>
     popup?.notify({
       title: `Paused ${source}`,
-      lines: [
-        `${source} pushed back on DriftFetch's requests, so its downloads are paused for about ${minutes} minutes to protect your account.`,
-        "Open DriftFetch and press Retry to continue now, or leave it paused.",
-      ],
+      lines: suspended
+        ? [
+            `${source} says this account is suspended, so its downloads have stopped.`,
+            `Open ${source} in your browser and follow what it asks.`,
+          ]
+        : [
+            `${source} pushed back on DriftFetch's requests, so its downloads are paused for about ${minutes} minutes to protect your account.`,
+            "Open DriftFetch and press Retry to continue now, or leave it paused.",
+          ],
       tone: "warn",
     });
   // Engine fixes arrive without a button press. Nothing has started yet: the

@@ -83,7 +83,9 @@ export function rewindCursors(previousLog: string, runLog: string): string[] {
     parts.add(fail[1]);
     const seen = (cursorOf[fail[1]] ??= [start[fail[1]] ?? ""]);
     // The last Cursor line is the next page's; the failed file is on the one before.
-    lines.push(`${fail[1]}\tCursor: ${seen.length > 1 ? seen[seen.length - 2] : seen[0]}`);
+    lines.push(
+      `${fail[1]}\tCursor: ${seen.length > 1 ? seen[seen.length - 2] : seen[0]}`,
+    );
   }
   return lines;
 }
@@ -96,11 +98,12 @@ export const galleryDelayArgs = (seconds: number) => [
   `${seconds}-${Math.round(seconds * 15) / 10}`,
 ];
 /**
- * Requests in a profile run's debug log: gallery-dl waits before every site
- * request but the first, and file downloads from the media servers are not
- * among them.
+ * Requests in a profile run's debug log, from the line our gallery-dl module
+ * writes for each one. Without it, gallery-dl's waits are the closest count, but
+ * it does not wait when downloading files already took longer than the delay.
  */
 export const loggedRequests = (log: string) =>
+  log.match(/\tDriftFetch: request$/gm)?.length ??
   1 + (log.match(/\tSleeping [\d.]+ seconds \(request\)$/gm)?.length ?? 0);
 export function partErrors(log: string): Record<string, string> {
   const errors: Record<string, string> = {};
