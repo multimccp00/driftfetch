@@ -1,3 +1,4 @@
+import { listed } from "./listed";
 import {
   app,
   BrowserWindow,
@@ -50,13 +51,7 @@ import {
   validateDomain,
   validateSettings,
 } from "./core";
-import type {
-  AppUpdateInfo,
-  Job,
-  Settings,
-  Snapshot,
-  VideoFormat,
-} from "../src/shared";
+import type { AppUpdateInfo, Settings, Snapshot } from "../src/shared";
 
 // Explicit troubleshooting option; normal launches use Electron's graphics defaults.
 if (process.env.DRIFTFETCH_SOFTWARE_RENDERING === "1")
@@ -153,23 +148,7 @@ const completionTracker = new CompletionTracker();
 const collectionPreviews = new CollectionPreviews();
 let folderWatcher: FSWatcher | undefined;
 const devUrl = !app.isPackaged ? process.env.DRIFTFETCH_DEV_URL : undefined;
-// History only grows, so finished jobs go to the renderer without their bulky
-// format and entry lists; the details dialog fetches the full job on demand.
-// qualityWarning still reads each format's id and height, so keep those.
 const finished = ["completed", "cancelled", "duplicate"];
-const listed = (job: Job): Job =>
-  finished.includes(job.status) && (job.formats || job.entries)
-    ? {
-        ...job,
-        // The list keeps one thumbnail for a finished gallery; the item list itself is dropped.
-        thumbnailUrl:
-          job.thumbnailUrl || job.entries?.find((e) => e.thumbnail)?.thumbnail,
-        entries: undefined,
-        formats: job.formats?.map(
-          ({ id, height }) => ({ id, height }) as VideoFormat,
-        ),
-      }
-    : job;
 // Packaged builds carry the icon in dist; from source it sits in public, which may not be built yet.
 // Source runs get their own ID. Windows ties the taskbar icon to it, so it must not match any old shortcut
 // (an earlier dev shortcut claiming "local.driftfetch.app.dev" made the taskbar show Electron's icon).

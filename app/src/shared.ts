@@ -120,6 +120,9 @@ export interface Job {
   /** Page that embeds a bare media file; sent as Referer. */
   refererUrl?: string;
   imageUrls?: string[];
+  /** Set only on the window's copy of a list too long to send: how many items, and whether any is a video. */
+  entryCount?: number;
+  videoEntries?: boolean;
   /** gallery-dl --range of the selected items, 1-based. */
   galleryRange?: string;
   duplicateOf?: string;

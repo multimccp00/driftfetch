@@ -24,6 +24,7 @@ import {
   bytesOf,
   clock,
   collectionNoun,
+  entryCount,
   countdown,
   failureSummary,
   isSuspended,
@@ -219,7 +220,7 @@ export function rowView(
         tone: "accent",
         dot: true,
         label: "Choose items",
-        sub: `Select from ${job.entries?.length || 0} ${collectionNoun(job)}`,
+        sub: `Select from ${entryCount(job)} ${collectionNoun(job)}`,
         subLink: () => actions.collection(job),
         ...none,
       };

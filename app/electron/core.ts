@@ -3,10 +3,10 @@ import type { Settings, Job, Status } from "../src/shared";
 import { rateLimitWait } from "../shared/transfer-policy";
 /**
  * Entries kept on one collection job. The job JSON is rewritten on every save
- * and broadcast to the renderer, so a 100,000-post search would stall both.
+ * and broadcast to the renderer, so an endless search would stall both.
  * ponytail: hard cap, flagged via collectionLimited; page the list if users need more.
  */
-export const maxCollectionEntries = 100_000;
+export const maxCollectionEntries = 250_000;
 export const defaultSettings = (downloads: string): Settings => ({
   warnBelowHeight: 720,
   speedLimitKiB: 0,
