@@ -704,6 +704,21 @@ export class Engine {
       timeoutMs,
     );
   }
+  /** Prints each file link as soon as gallery-dl reads it; gallery-dl waits out rate limits itself. */
+  streamLinks(
+    url: string,
+    auth: string[],
+    onLine: (line: string) => void,
+  ): Running {
+    return runProcess(
+      this.galleryExecutable,
+      [...galleryOutputArgs, "--get-urls", ...auth, "--", url],
+      onLine,
+      0,
+      // No time limit on the whole listing, only on going quiet.
+      10 * 60_000,
+    );
+  }
   /** Where this run's lines start in a profile job's cursor log. */
   private runLogStart = new Map<string, number>();
   /** Requests the running profile job has sent so far (0 when it keeps no log). */
