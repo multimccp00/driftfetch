@@ -91,6 +91,8 @@ export class Queue {
   maintenance = false;
   private running = new Map<string, Token>();
   private resolving = new Set<string>();
+  /** Checks that run for hours; they do not take one of the check slots. */
+  private longListings = new Set<string>();
   private timer: ReturnType<typeof setInterval>;
   private ticking = false;
   private checkingFiles = false;
@@ -677,13 +679,14 @@ export class Queue {
         job.status === "resolving" &&
         !this.running.has(job.id) &&
         !this.cooling(job) &&
-        this.resolving.size < 2
+        this.resolving.size - this.longListings.size < 2
       ) {
         this.resolving.add(job.id);
         const token: Token = { stop: false };
         this.running.set(job.id, token);
         token.done = this.resolve(job, token).finally(() => {
           this.resolving.delete(job.id);
+          this.longListings.delete(job.id);
           this.running.delete(job.id);
           this.pump();
         });
@@ -817,6 +820,8 @@ export class Queue {
       // Thousands of pages take hours at the site's pace, so links are saved as they come.
       if (isWallhavenListing(job.originalUrl)) {
         clearTimeout(deadline);
+        this.longListings.add(job.id);
+        this.pump();
         auth = await this.sessions.argumentsFor(
           job.originalUrl,
           job.usePrivateAccount,
@@ -835,8 +840,7 @@ export class Queue {
               auth!.args,
               onLine,
             )),
-          (count) =>
-            this.save(job, { title: `Wallhaven: ${count} links found` }),
+          (count) => this.save(job, { discoveredItems: count }),
         );
         if (token.stop) return;
         this.acceptCollection(job, listed);
