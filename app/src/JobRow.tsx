@@ -133,7 +133,9 @@ export function rowView(
         tone: "muted",
         icon: spinner,
         label: "Checking link",
-        sub: "Finding what can be downloaded",
+        sub: job.discoveredItems
+          ? `${job.discoveredItems.toLocaleString()} links found so far`
+          : "Finding what can be downloaded",
         ...none,
       };
     case "review":

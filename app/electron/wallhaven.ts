@@ -38,6 +38,7 @@ export async function listWallhaven(
   const first = Number(pageUrl.searchParams.get("page")) || 1;
   pageUrl.searchParams.set("page", String(first + saved.length / perPage));
   let count = saved.length;
+  if (count) found(count);
   const result = await run(pageUrl.href, (line) => {
     if (!line.startsWith("https://")) return;
     appendFileSync(file, line + "\n");

@@ -4,6 +4,13 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.25",
+    notes: [
+      "While a very large search is being listed, its row shows how many links have been found. Before, it only said it was checking the link, which looked stuck.",
+      "Listing a very large search no longer makes other links wait to be checked.",
+    ],
+  },
+  {
     version: "0.10.24",
     notes: [
       "Very large Wallhaven searches can be listed. Before, reading one ran out of time and started over from the first page.",
