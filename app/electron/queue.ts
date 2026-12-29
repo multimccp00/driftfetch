@@ -13,6 +13,7 @@ import {
 } from "./engine";
 import { isFacebookGroupMedia, readFacebookGroupMedia } from "./facebook-group";
 import { Sessions } from "./sessions";
+import { largeList } from "./listed";
 import { isWallhavenListing, listWallhaven } from "./wallhaven";
 import { failureCode } from "../shared/diagnostics";
 import { hideSecretOptions, type Extensions } from "./extensions";
@@ -1272,7 +1273,12 @@ export class Queue {
             );
             if (reported) {
               savedPaths.set(reported.key, reported.file);
-              this.save(job, {
+              // Writing a long link list after every file would take longer than
+              // the file. A restart finds saved files again, so 5 s is enough.
+              const persist =
+                (expectedFiles ?? 0) <= largeList ||
+                Date.now() - (this.persistedAt.get(job) ?? 0) >= 5000;
+              const patch = {
                 filePath: reported.file,
                 filesSaved: resumeFrom + savedPaths.size,
                 ...(expectedFiles && {
@@ -1281,7 +1287,8 @@ export class Queue {
                     ((resumeFrom + savedPaths.size) / expectedFiles) * 100,
                   ),
                 }),
-              });
+              };
+              this.save(job, patch, persist);
             }
           } else if (line.startsWith("DRIFTFETCH_FORMAT_ID:")) {
             const formatId = JSON.parse(

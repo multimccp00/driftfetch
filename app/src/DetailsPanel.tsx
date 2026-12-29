@@ -25,6 +25,7 @@ import {
   bytesOf,
   clock,
   collectionNoun,
+  entryCount,
   countdown,
   failureSummary,
   isSuspended,
@@ -213,7 +214,7 @@ export function DetailsPanel({
           tone: "accent",
           icon: <ListChecks size={16} strokeWidth={2} />,
           label: "Choose items",
-          sub: `${detail.entries?.length || 0} ${collectionNoun(detail)} found. Pick the ones you want.`,
+          sub: `${entryCount(detail)} ${collectionNoun(detail)} found. Pick the ones you want.`,
         };
       case "failed":
         return {

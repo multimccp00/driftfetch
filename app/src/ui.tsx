@@ -1,3 +1,4 @@
+import { entryCount } from "./format";
 import {
   useEffect,
   useRef,
@@ -98,15 +99,13 @@ export function Thumb({ job, size = "md" }: { job: Job; size?: "md" | "lg" }) {
       <LoaderCircle size={px} className="spin" />
     ) : job.linkType === "profile" ? (
       <UserRound size={px} />
-    ) : job.collectionKind === "images" || job.entries?.length ? (
+    ) : job.collectionKind === "images" || entryCount(job) ? (
       <Images size={px} />
     ) : (
       <Film size={px} />
     );
   const count =
-    job.status === "collection" && job.entries && job.entries.length > 1
-      ? job.entries.length
-      : 0;
+    job.status === "collection" && entryCount(job) > 1 ? entryCount(job) : 0;
   return (
     <div
       ref={ref}

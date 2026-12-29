@@ -1,3 +1,4 @@
+import { entryCount } from "./format";
 import { useState } from "react";
 import { ChevronDown, ListChecks, Play, Search, X } from "lucide-react";
 import type { Job, Snapshot } from "./shared";
@@ -105,9 +106,7 @@ export function ReviewQueue({
               </button>
               <div className="video-meta">
                 <span>{job.source}</span>
-                <span>
-                  {job.entries?.length || 0} items waiting for selection
-                </span>
+                <span>{entryCount(job)} items waiting for selection</span>
               </div>
             </div>
             <div className="review-controls">

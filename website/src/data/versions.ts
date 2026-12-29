@@ -4,6 +4,13 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.26",
+    notes: [
+      "Very large galleries no longer slow the app to a crawl while they wait to be chosen or are downloading.",
+      "A gallery can now hold up to 250,000 items. It used to stop at 100,000 and leave the rest out.",
+    ],
+  },
+  {
     version: "0.10.25",
     notes: [
       "While a very large search is being listed, its row shows how many links have been found. Before, it only said it was checking the link, which looked stuck.",

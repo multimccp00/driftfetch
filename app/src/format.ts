@@ -14,15 +14,21 @@ export const labels: Record<Status, string> = {
   duplicate: "Already in list",
 };
 
+/** Items in a collection, whether or not the list itself was sent. */
+export const entryCount = (job: { entries?: unknown[]; entryCount?: number }) =>
+  job.entries?.length ?? job.entryCount ?? 0;
+
 /** What a gallery-style collection holds: "images", "videos" or a mix ("items"). */
 export const collectionNoun = (job: {
   collectionKind?: string;
   linkType?: string;
   entries?: { title: string }[];
+  videoEntries?: boolean;
 }) => {
   if (job.collectionKind !== "images") return "videos";
   if (job.linkType === "video page") return "videos";
-  return job.entries?.some((e) => e.title.startsWith("Video"))
+  return job.videoEntries ||
+    job.entries?.some((e) => e.title.startsWith("Video"))
     ? "items"
     : "images";
 };

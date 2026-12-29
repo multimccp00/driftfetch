@@ -27,7 +27,7 @@ import type { Action, Job, Snapshot, Settings } from "./shared";
 import { ReviewQueue } from "./ReviewQueue";
 import { SettingsView, type SettingsSection } from "./SettingsView";
 import { DetailsPanel } from "./DetailsPanel";
-import { bytes, collectionNoun, statusLabel } from "./format";
+import { bytes, collectionNoun, entryCount, statusLabel } from "./format";
 import { Modal } from "./Modal";
 import { PrivacyNote } from "./PrivacyNote";
 import { privacyNote } from "../shared/privacy-note";
@@ -277,7 +277,13 @@ export function App() {
   const { byId, active, queueJobs, completed } = derived;
   // Dialogs hold ids, not job copies: they follow live updates and close when the job is removed.
   const detail = detailId ? byId.get(detailId) : undefined;
-  const collection = collectionId ? byId.get(collectionId) : undefined;
+  const collectionRow = collectionId ? byId.get(collectionId) : undefined;
+  // A long item list is not in the snapshot; it is loaded when the picker opens.
+  const [loaded, setLoaded] = useState<Job>();
+  const collection =
+    collectionRow?.entryCount && loaded?.id === collectionRow.id
+      ? loaded
+      : collectionRow;
   // The snapshot omits formats of finished jobs; load them when details open.
   useEffect(() => {
     if (!detailId) return setFull(undefined);
@@ -312,11 +318,21 @@ export function App() {
   const speed = active.reduce((sum, j) => sum + (j.speed || 0), 0);
   const showCollection = (job: Job) => {
     setCollectionId(job.id);
-    setEntryIds(
-      job.collectionKind === "images"
-        ? job.entries?.map((entry) => entry.id) || []
-        : [],
-    );
+    const choose = (full: Job) =>
+      setEntryIds(
+        full.collectionKind === "images"
+          ? full.entries?.map((entry) => entry.id) || []
+          : [],
+      );
+    setLoaded(undefined);
+    choose(job);
+    if (job.entryCount)
+      void execute(async () => {
+        const full = await window.driftfetch.jobDetail(job.id);
+        if (!full) return;
+        setLoaded(full);
+        choose(full);
+      });
   };
   const go = (next: Page) => {
     setDetailId(undefined);
@@ -778,7 +794,7 @@ export function App() {
               ? "Choose images to download"
               : "Choose videos to download"
           }
-          subtitle={`${collection.title} · ${collection.source} · ${collection.entries?.length ?? 0} ${collectionNoun(collection)}`}
+          subtitle={`${collection.title} · ${collection.source} · ${entryCount(collection)} ${collectionNoun(collection)}`}
           close={() => setCollectionId(undefined)}
           wide
           bare
