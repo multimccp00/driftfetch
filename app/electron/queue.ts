@@ -13,6 +13,7 @@ import {
 } from "./engine";
 import { isFacebookGroupMedia, readFacebookGroupMedia } from "./facebook-group";
 import { Sessions } from "./sessions";
+import { isWallhavenListing, listWallhaven } from "./wallhaven";
 import { failureCode } from "../shared/diagnostics";
 import { hideSecretOptions, type Extensions } from "./extensions";
 import { uniqueCollectionEntries } from "./collections";
@@ -811,6 +812,42 @@ export class Queue {
       controller.signal.throwIfAborted();
       if (extension) {
         this.acceptCollection(job, extension);
+        return;
+      }
+      // Thousands of pages take hours at the site's pace, so links are saved as they come.
+      if (isWallhavenListing(job.originalUrl)) {
+        clearTimeout(deadline);
+        auth = await this.sessions.argumentsFor(
+          job.originalUrl,
+          job.usePrivateAccount,
+        );
+        if (token.stop) return;
+        const listed = await listWallhaven(
+          job.originalUrl,
+          path.join(
+            this.engine.directory,
+            "..",
+            `wallhaven-links-${job.id}.txt`,
+          ),
+          (pageUrl, onLine) =>
+            (token.process = this.engine.streamLinks(
+              pageUrl,
+              auth!.args,
+              onLine,
+            )),
+          (count) =>
+            this.save(job, { title: `Wallhaven: ${count} links found` }),
+        );
+        if (token.stop) return;
+        this.acceptCollection(job, listed);
+        await fs.rm(
+          path.join(
+            this.engine.directory,
+            "..",
+            `wallhaven-links-${job.id}.txt`,
+          ),
+          { force: true },
+        );
         return;
       }
       // Follow ordinary redirects before selecting a source-specific account session.

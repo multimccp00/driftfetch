@@ -4,6 +4,14 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.24",
+    notes: [
+      "Very large Wallhaven searches can be listed. Before, reading one ran out of time and started over from the first page.",
+      "Links are saved as they are found, so a listing that stops carries on where it left off.",
+      "The chosen images download straight from that list, without reading the search again.",
+    ],
+  },
+  {
     version: "0.10.23",
     notes: [
       "Instagram reels download again with the newest gallery-dl. Profiles had started ending as saved with gaps because their reels could not be read.",
