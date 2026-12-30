@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import type { Action, Job, Snapshot } from "./shared";
-import { isActive } from "./format";
+import { isActive, listRank } from "./format";
 import { JobRow, type RowActions } from "./JobRow";
 import { Modal } from "./Modal";
 import { windowRange } from "./window";
@@ -154,7 +154,8 @@ export function JobList({
         .sort((a, b) =>
           history
             ? (b.finishedAt ?? b.createdAt) - (a.finishedAt ?? a.createdAt)
-            : (a.queueOrder ?? a.createdAt) - (b.queueOrder ?? b.createdAt),
+            : listRank(a) - listRank(b) ||
+              (a.queueOrder ?? a.createdAt) - (b.queueOrder ?? b.createdAt),
         ),
     [pageJobs, filter, source, search, history],
   );

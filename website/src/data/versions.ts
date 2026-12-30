@@ -4,6 +4,12 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.28",
+    notes: [
+      "The Downloads list shows running downloads first and puts anything waiting for a site's limit at the bottom. Everything else keeps your queue order.",
+    ],
+  },
+  {
     version: "0.10.27",
     notes: [
       "Downloading a chosen list of Wallhaven images works again. It could show Downloading for hours without saving a file, and the images now arrive much faster.",
