@@ -154,3 +154,11 @@ export const needsSignIn = (job: Job) =>
 export const isActive = (job: Job) =>
   ["downloading", "processing", "resolving", "queued"].includes(job.status) ||
   (job.status === "failed" && !!job.retryAt);
+
+/** Downloads list order: running first, anything waiting for a site's limit last. */
+export const listRank = (job: Job) =>
+  job.status === "downloading" || job.status === "processing"
+    ? 0
+    : job.limitHeld || (job.retryAt && job.failureCode === "RATE_LIMIT")
+      ? 2
+      : 1;
