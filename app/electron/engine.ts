@@ -304,6 +304,13 @@ export function metadataJob(info: any, originalUrl: string): Partial<Job> {
   };
 }
 
+/**
+ * gallery-dl reads a Wallhaven image link through the site's API (45 requests a
+ * minute, shared by every download). With the port written out it is a plain
+ * file link, fetched straight from the image server.
+ */
+export const batchUrl = (url: string) =>
+  url.replace(/^https:\/\/w\.wallhaven\.cc\//i, "https://w.wallhaven.cc:443/");
 /** Links gallery-dl hands on to another site's extractor ([6, url, data] messages). */
 export function galleryDlLinks(stdout: string): string[] {
   let messages: unknown;
@@ -870,7 +877,7 @@ export class Engine {
         os.tmpdir(),
         `driftfetch-gallery-${randomUUID()}.txt`,
       );
-      writeFileSync(batchFile, job.imageUrls.join("\n"), "utf8");
+      writeFileSync(batchFile, job.imageUrls.map(batchUrl).join("\n"), "utf8");
       const running = runProcess(
         this.galleryExecutable,
         [
@@ -881,7 +888,8 @@ export class Engine {
           // Direct image URLs have no post id except the fragment the queue adds,
           // which leads the name. Hash the URL to distinguish identical basenames,
           // with stable names when retrying the same job.
-          "\fF {fragment[:20] + '_' if fragment else ''}{filename[:80]}_{hash_sha1(_url)[:16]}.{extension}",
+          // Only direct links have a fragment; naming it bare fails on any other.
+          "\fF {globals().get('fragment', '')[:20] + '_' if globals().get('fragment') else ''}{filename[:80]}_{hash_sha1(_url)[:16]}.{extension}",
           "--windows-filenames",
           "--option",
           `downloader.http.headers.Referer=${job.resolvedUrl || job.originalUrl}`,

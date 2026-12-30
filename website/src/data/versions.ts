@@ -4,6 +4,13 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.27",
+    notes: [
+      "Downloading a chosen list of Wallhaven images works again. It could show Downloading for hours without saving a file, and the images now arrive much faster.",
+      "A downloading or paused list shows how many of its files are saved, such as 12 of 697, beside the percentage.",
+    ],
+  },
+  {
     version: "0.10.26",
     notes: [
       "Very large galleries no longer slow the app to a crawl while they wait to be chosen or are downloading.",
