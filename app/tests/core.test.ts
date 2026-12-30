@@ -16,6 +16,7 @@ import {
   validateSettings,
 } from "../electron/core";
 import {
+  batchUrl,
   downloadArgs,
   galleryDlLinks,
   galleryDlMetadata,
@@ -389,4 +390,12 @@ describe("gallery-dl posts with one video", () => {
     expect(job?.title).toBe("A post");
     expect(job?.entries?.[0].title).toBe("Video 1");
   });
+});
+
+it("asks for Wallhaven image files directly, leaving other links alone", () => {
+  expect(batchUrl("https://w.wallhaven.cc/full/ab/wallhaven-abc123.jpg")).toBe(
+    "https://w.wallhaven.cc:443/full/ab/wallhaven-abc123.jpg",
+  );
+  const other = "https://example.com/landscapes/1.jpg#42";
+  expect(batchUrl(other)).toBe(other);
 });

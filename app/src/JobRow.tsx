@@ -78,6 +78,12 @@ function useNow(running: boolean) {
   return now;
 }
 
+/** "12 of 697 files" for a list of chosen files; the percentage alone sits at 0 on long lists. */
+const fileCount = (job: Job) =>
+  job.expectedFiles
+    ? `${(job.filesSaved || 0).toLocaleString()} of ${job.expectedFiles.toLocaleString()} files`
+    : undefined;
+
 /** What a row says about its job: label, colour, progress, and the line under it. */
 export function rowView(
   job: Job,
@@ -186,6 +192,7 @@ export function rowView(
               : "Downloading",
             percent: Math.floor(job.progress),
             bar: "fill",
+            sub: fileCount(job),
             size:
               job.totalBytes && job.downloadedBytes
                 ? bytesOf(job.downloadedBytes, job.totalBytes)
@@ -209,6 +216,7 @@ export function rowView(
         label: "Paused",
         percent: job.progress ? Math.floor(job.progress) : undefined,
         bar: job.progress ? "paused" : undefined,
+        sub: fileCount(job),
         size:
           job.totalBytes && job.downloadedBytes
             ? bytesOf(job.downloadedBytes, job.totalBytes)
