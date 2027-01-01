@@ -11,6 +11,7 @@ import {
   when,
 } from "../src/format";
 import { explanation } from "../shared/diagnostics";
+import { friendlyError } from "../electron/core";
 import type { Job } from "../src/shared";
 
 const job = (patch: Partial<Job>) => ({ status: "failed", ...patch }) as Job;
@@ -65,6 +66,9 @@ it("turns a failure into a short reason", () => {
     "Connection problem",
   );
   expect(reason("something nobody planned for")).toBe("Needs attention");
+  expect(reason(friendlyError("DRIFTFETCH_PRIVATE"))).toBe(
+    "Private · not followed",
+  );
   const suspended =
     "instagram.com says this account is suspended, so downloads from it have stopped.";
   expect(reason(suspended)).toBe("Account suspended");

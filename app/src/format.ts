@@ -103,6 +103,8 @@ export const failureSummary = (job: Job) => {
   const raw = `${job.error ?? ""} ${job.failureCode ?? ""}`;
   if (/account is suspended/i.test(raw)) return "Account suspended";
   if (/nothing could be read|NOTHING_READ/i.test(raw)) return "Nothing found";
+  // Its message points at the private-profiles sign-in, so it must win over the sign-in test below.
+  if (/profile is private/i.test(raw)) return "Private · not followed";
   // The refused-access message only advises signing in ("If sign-in is required..."), so it must win over the sign-in test below.
   if (/refused access to this request/i.test(job.error ?? ""))
     return "Site refused access";

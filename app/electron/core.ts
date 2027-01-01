@@ -448,7 +448,7 @@ export function friendlyError(raw: string): string {
   if (/DRIFTFETCH_INCOMPLETE_DISCOVERY/.test(raw))
     return "The collection could not be fully read. Check the source counts and pagination details. Saved files are kept. Use Download again for a fresh lookup.";
   if (/DRIFTFETCH_PRIVATE|\bposts are private\b/.test(raw))
-    return "This profile is private and the signed-in account does not follow it. Add an account that follows it as the private-profiles sign-in in Settings → Sites & sign-ins, then retry.";
+    return "This profile is private and the signed-in account does not follow it. Your sign-in works. Follow the profile and retry once accepted, or add an account that already follows it as the private-profiles sign-in in Settings → Sites & sign-ins.";
   if (/DRIFTFETCH_REMOVED/.test(raw))
     return "This post or its media was removed or deleted at the source, so nothing is left to download.";
   if (/DRIFTFETCH_NOTHING_READ/.test(raw))

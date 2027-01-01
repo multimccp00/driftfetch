@@ -4,6 +4,12 @@ export type Release = { version: string; date?: string; notes: string[] };
 
 export const releases: Release[] = [
   {
+    version: "0.10.29",
+    notes: [
+      "A private profile your account does not follow now says so, instead of asking you to sign in again.",
+    ],
+  },
+  {
     version: "0.10.28",
     notes: [
       "The Downloads list shows running downloads first and puts anything waiting for a site's limit at the bottom. Everything else keeps your queue order.",
